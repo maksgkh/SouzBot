@@ -1,5 +1,18 @@
 const { Client, GatewayIntentBits, ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } = require('discord.js');
-const config = require('./config.json');
+
+// Токен и канал из переменных окружения
+const TOKEN = process.env.TOKEN;
+const CHANNEL_ID = process.env.CHANNEL_ID; // опционально
+
+// Список ролей (можно хранить прямо в коде – они не секретны)
+const ROLES = [
+    { id: '1515385998727446724', label: 'FIB', emoji: '🕵️', description: 'Федеральное бюро расследований' },
+    { id: '1515385998727446725', label: 'LSCSD', emoji: '🚑', description: 'Служба шерифа округа Лос-Сантос' },
+    { id: '1515385998727446726', label: 'LSPD', emoji: '🚔', description: 'Полиция Лос-Сантоса' },
+    { id: '1515385998727446727', label: 'SANG', emoji: '⚔️', description: 'Национальная гвардия Сан-Андреас' },
+    { id: '1515385998727446723', label: 'WN', emoji: '📰', description: 'Новостной канал Weazel News' },
+    { id: '1515385998727446721', label: 'GOV', emoji: '🏛️', description: 'Правительство штата' }
+];
 
 const client = new Client({
     intents: [
@@ -8,9 +21,6 @@ const client = new Client({
         GatewayIntentBits.MessageContent
     ]
 });
-
-const CHANNEL_ID = config.channelId;
-const ROLES = config.roles;
 
 // ------------------- Вспомогательные функции -------------------
 
@@ -71,7 +81,7 @@ async function sendRoleMessage(channel) {
     }
 }
 
-// ------------------- Команда для отправки сообщения -------------------
+// ------------------- Команда !roles -------------------
 client.on('messageCreate', async message => {
     if (message.author.bot) return;
     if (!message.content.startsWith('!')) return;
@@ -80,14 +90,12 @@ client.on('messageCreate', async message => {
     const command = args.shift().toLowerCase();
 
     if (command === 'roles') {
-        // Проверяем права администратора
         if (!message.member.permissions.has('Administrator')) {
             return message.reply('❌ У вас нет прав на эту команду.');
         }
 
-        // Отправляем сообщение в текущий канал
         await sendRoleMessage(message.channel);
-        await message.delete(); // удаляем команду
+        await message.delete();
     }
 });
 
@@ -100,45 +108,52 @@ client.on('interactionCreate', async interaction => {
         await interaction.deferReply({ ephemeral: true });
 
         const roleId = interaction.customId.replace('role_', '');
-        console.log(`🔍 Ищем роль с ID: ${roleId}`);
-        
         const role = interaction.guild.roles.cache.get(roleId);
+
         if (!role) {
-            console.error(`❌ Роль ${roleId} не найдена на сервере.`);
-            return interaction.editReply({ content: '❌ Роль не найдена. Проверьте ID.' });
+            return interaction.editReply({ content: '❌ Роль не найдена. Обратитесь к администратору.' });
         }
 
         const member = interaction.member;
-        console.log(`👤 Пользователь ${member.user.tag}, роль ${role.name}`);
 
-        // Проверяем, есть ли у бота право управлять этой ролью
+        // Проверка иерархии ролей
         const botMember = interaction.guild.members.me;
         if (botMember.roles.highest.position <= role.position) {
-            console.error(`❌ Роль бота (${botMember.roles.highest.name}) ниже или равна роли ${role.name}`);
             return interaction.editReply({
-                content: `❌ Моя роль слишком низкая, чтобы управлять ролью **${role.name}**. Пожалуйста, поднимите мою роль выше.`
+                content: `❌ Моя роль слишком низкая, чтобы управлять ролью **${role.name}**. Поднимите мою роль выше.`
             });
         }
 
         if (member.roles.cache.has(roleId)) {
             await member.roles.remove(role);
-            console.log(`✅ Роль ${role.name} убрана у ${member.user.tag}`);
             return interaction.editReply({ content: `✅ Роль **${role.name}** убрана.` });
         } else {
             await member.roles.add(role);
-            console.log(`✅ Роль ${role.name} выдана ${member.user.tag}`);
             return interaction.editReply({ content: `✅ Роль **${role.name}** выдана.` });
         }
     } catch (error) {
         console.error('❌ Ошибка в обработчике:', error);
-        await interaction.editReply({ content: `❌ Ошибка: ${error.message}` }).catch(console.error);
+        await interaction.editReply({ content: `❌ Ошибка: ${error.message}` });
     }
 });
 
-// ------------------- Запуск бота -------------------
-client.once('ready', () => {
-    console.log(`✅ Бот ${client.user.tag} успешно запущен!`);
-    console.log(`📌 Используйте команду !roles в нужном канале, чтобы отправить сообщение с ролями.`);
+// ------------------- Автоматическая отправка при старте (опционально) -------------------
+client.once('ready', async () => {
+    console.log(`✅ Бот ${client.user.tag} запущен!`);
+    console.log(`📌 Используйте команду !roles в нужном канале.`);
+
+    if (CHANNEL_ID) {
+        try {
+            const channel = await client.channels.fetch(CHANNEL_ID);
+            if (channel) {
+                await sendRoleMessage(channel);
+                console.log(`✅ Автоматическая отправка в канал ${CHANNEL_ID}`);
+            }
+        } catch (e) {
+            console.log('⚠️ Не удалось отправить автоматическое сообщение:', e.message);
+        }
+    }
 });
 
-client.login(config.token);
+// Запуск
+client.login(TOKEN);
