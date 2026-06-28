@@ -10,7 +10,6 @@ const ROLES = [
     { id: '1515385998727446725', label: 'LSCSD', emoji: '🚑', description: 'Служба шерифа округа Лос-Сантос' },
     { id: '1515385998727446726', label: 'LSPD', emoji: '🚔', description: 'Полиция Лос-Сантоса' },
     { id: '1515385998727446727', label: 'SANG', emoji: '⚔️', description: 'Национальная гвардия Сан-Андреас' },
-    { id: '1515385998727446723', label: 'WN', emoji: '📰', description: 'Новостной канал Weazel News' },
     { id: '1515385998727446721', label: 'GOV', emoji: '🏛️', description: 'Правительство штата' }
 ];
 
