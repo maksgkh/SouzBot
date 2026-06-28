@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 const { Client, GatewayIntentBits, ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } = require('discord.js');
 
 // Токен и канал из переменных окружения
@@ -20,6 +22,10 @@ const client = new Client({
         GatewayIntentBits.MessageContent
     ]
 });
+
+// Остальной код без изменений...
+
+client.login(TOKEN);
 
 // ------------------- Вспомогательные функции -------------------
 
